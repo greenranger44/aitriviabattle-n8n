@@ -1,0 +1,510 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Trivia Battle</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      text-align: center;
+      padding: 20px;
+      background: linear-gradient(120deg, #ffe1d3, #ffd7ef, #c9efff);
+      background-size: 400% 400%;
+      animation: gradientFlow 12s ease infinite;
+      color: #333;
+    }
+
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Game Containers */
+    #game, #landing, #loadingScreen {
+      max-width: 650px;
+      margin: 25px auto;
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(16px);
+      border-radius: 16px;
+      padding: 25px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+
+    h1 {
+      color: #ff6b81;
+      font-weight: 700;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      border: none;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    .options button,
+    #nextBtn,
+    #submitBtn,
+    #startBtn,
+    #resetBtn {
+      background: white;
+      color: #444;
+      border: 2px solid #ffa4b6;
+      border-radius: 8px;
+      padding: 12px 18px;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+
+    .options button:hover,
+    #nextBtn:hover,
+    #submitBtn:hover,
+    #startBtn:hover,
+    #resetBtn:hover {
+      background: #ffe7ec;
+      box-shadow: 0 0 12px rgba(255, 138, 163, 0.7);
+    }
+
+    .options button.correct { border-color: #2ecc71; background: #d4f8df; }
+    .options button.wrong { border-color: #ff4d4d; background: #ffe3e3; }
+
+    /* Timer */
+    #timerRow { display: none; margin-top: 10px; }
+    #timerBar { width: 100%; height: 10px; background: #ffe1e8; border-radius: 8px; overflow: hidden; }
+    #timerFill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff88a2, #ffafbd); transition: width 1s linear; }
+
+    /* Loader */
+    .loader-dots { display: flex; justify-content: center; gap: 6px; }
+    .loader-dots div {
+      width: 12px; height: 12px; background: #ff88a2;
+      border-radius: 50%; animation: pulse 0.6s infinite alternate;
+    }
+    .loader-dots div:nth-child(2) { animation-delay: 0.2s; }
+    .loader-dots div:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes pulse { from { opacity: 0.4; transform: translateY(2px); } to { opacity: 1; transform: translateY(-2px); } }
+
+    /* Final Row Layout */
+    #endGameActions {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: nowrap;
+    }
+
+    #playerName {
+      height: 45px;
+      width: 260px;  /* ✅ Fixed desktop width */
+      padding: 0 12px;
+      border: 2px solid #ffa4b6;
+      border-radius: 8px;
+      font-size: 1rem;
+      display: none;
+    }
+
+    #submitBtn,
+    #resetBtn {
+      height: 45px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      min-width: 150px;
+    }
+
+    #resetBtn { cursor: pointer; }
+
+    /* Hide scoreboard parts initially */
+    #timerRow, #nextBtn, #scoreboard { display: none; }
+
+    /* Hide game panel initially */
+    #game { display: none; }
+
+    /* ✅ Mobile friendly */
+    @media (max-width: 768px) {
+      #endGameActions {
+        flex-direction: column;
+        gap: 10px;
+      }
+      #playerName,
+      #submitBtn,
+      #resetBtn,
+      .options button,
+      #nextBtn {
+        width: 100%;
+        max-width: 100%;
+      }
+    }
+
+/* ✅ Final clean desktop alignment */
+@media (min-width: 769px) {
+  #endGameActions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px; /* spacing stays consistent */
+  }
+
+  #playerName {
+    transform: translateY(3.5px); /* adjust 0 to 2px if needed */
+  }
+}
+
+</style>
+</head>
+<body>
+  <h1>🤖 AI Trivia Battle</h1>
+
+  <!-- Landing (added) -->
+  <div id="landing">
+    <h2>Ready to play?</h2>
+    <p>Press <strong>Start Game</strong> to fetch fresh questions and begin. You’ll have <strong>15 seconds</strong> per question.</p>
+    <button id="startBtn">🚀 Start Game</button>
+  </div>
+
+  <!-- Loading Screen -->
+  <div id="loadingScreen" style="display:none;">
+    <h2>Generating Questions...</h2>
+    <div class="loader-dots">
+      <div></div><div></div><div></div>
+    </div>
+    <p id="loadingTip">🧠 Fun fact coming...</p>
+  </div>
+
+  <div id="game">
+    <div id="question" class="question"></div>
+    <div id="options" class="options"></div>
+
+    <div id="timerRow">
+      <div id="timer">⏱️ Time left: <span id="timeLeft">15</span>s</div>
+      <div id="timerBar"><div id="timerFill"></div></div>
+    </div>
+
+    <div id="result"></div>
+
+    <!-- kept in DOM but hidden during play -->
+    <div id="scoreboard">Score: <span id="score">0</span></div>
+
+    <button id="nextBtn" onclick="nextQuestion()">Next Question ➡️</button>
+
+    <div id="endGameActions">
+      <input type="text" id="playerName" placeholder="Enter your name" />
+      <button id="submitBtn" onclick="submitScore()">Submit Score</button>
+      <button id="resetBtn" onclick="resetGame()">⭐ New Game</button>
+    </div>
+
+
+    <div id="responseBox"></div>
+  </div>
+
+  <script>
+    let questions = [];
+    const triviaFacts = [
+      "Bananas are berries 🍌",
+      "Honey never spoils 🍯",
+      "A shrimp’s heart is in its head 🦐",
+      "Cats only meow at humans 😺",
+      "Octopuses have three hearts 🐙",
+      "A day on Venus is longer than a year on Venus 🌕",
+      "Strawberries aren’t berries 🍓",
+      "Koalas sleep up to 22 hours a day 😴",
+      "Cows have best friends 🐮",
+      "Elephants can’t jump 🐘"
+    ];
+
+    let current = 0;
+    let score = 0;
+    let timer;
+    let timePerQuestion = 15;
+    let autoNextTimeout = null;
+    let audioCtx = null; // lazily created on Start (user gesture)
+
+    // === Sounds: C3 Quiz Show (WebAudio, no files) ===
+    function ensureAudio(){
+      if(!audioCtx){
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+    function playTone(type, freq, durMs, gain=0.08){
+      if(!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      g.gain.setValueAtTime(gain, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + durMs/1000);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + durMs/1000);
+    }
+    function playCorrect(){
+      // Ding: two quick beeps
+      playTone("sine", 880, 110);
+      setTimeout(()=>playTone("sine", 1320, 120), 120);
+    }
+    function playWrong(){
+      // Buzzer: short sawtooth sweep down
+      if(!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.25);
+      g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+      osc.connect(g).connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
+    }
+
+    // === Landing → Start Game ===
+    document.getElementById("startBtn").addEventListener("click", async () => {
+      // Hide landing, show loader
+      document.getElementById("landing").style.display = "none";
+      document.getElementById("loadingScreen").style.display = "block";
+
+      // Cleanup UI before game starts
+      document.getElementById("nextBtn").style.display = "none";
+      document.getElementById("scoreboard").style.display = "none";
+      document.getElementById("result").textContent = "";
+
+      // Show one fun trivia fact
+      document.getElementById("loadingTip").textContent =
+        triviaFacts[Math.floor(Math.random() * triviaFacts.length)];
+
+      // Enable sounds
+      ensureAudio();
+
+      // Fetch questions from your n8n workflow
+      await fetchQuestions();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", resetGame);
+
+    async function fetchQuestions() {
+      try {
+        const res = await fetch("https://testmyn8n.duckdns.org/webhook/get-questions");
+        questions = await res.json();
+        current = 0;
+        score = 0;
+        document.getElementById("loadingScreen").style.display = "none";
+        document.getElementById("game").style.display = "block";
+	loadQuestion();
+      } catch (err) {
+      document.getElementById("loadingScreen").innerHTML =
+         "<h3>❌ Failed to load questions</h3><p>Please try again.</p>";
+      }
+    }
+
+    function loadQuestion() {
+      document.getElementById("resetBtn").style.display = "inline-block";
+      // ✅ Show timer and hide submit area when questions begin
+      document.getElementById("timerRow").style.display = "flex";
+      document.getElementById("playerName").style.display = "none";
+      document.getElementById("submitBtn").style.display = "none";    
+      document.getElementById("nextBtn").style.display = "none";
+
+      clearInterval(timer);
+      if (autoNextTimeout) { clearTimeout(autoNextTimeout); autoNextTimeout = null; }
+
+      const q = questions[current];
+      document.getElementById("question").textContent = q.question;
+      const optionsDiv = document.getElementById("options");
+      optionsDiv.innerHTML = "";
+
+      // reset result + next visibility
+      const resultEl = document.getElementById("result");
+      resultEl.textContent = "";
+      resultEl.className = "";
+      document.getElementById("nextBtn").style.display = "none";
+
+      // Shuffle choices but keep track of the correct answer
+      let choicesWithIndex = q.choices.map((choice, index) => ({
+        text: choice,
+        isCorrect: index === q.answer
+      }));
+
+      // Shuffle
+      choicesWithIndex.sort(() => Math.random() - 0.5);
+
+      choicesWithIndex.forEach((choiceObj, i) => {
+        const btn = document.createElement("button");
+        btn.textContent = choiceObj.text;
+        btn.dataset.correct = choiceObj.isCorrect;
+        btn.onclick = () => checkAnswer(choiceObj.isCorrect, btn);
+        optionsDiv.appendChild(btn);
+      });
+
+      startTimer();
+    }
+
+    function startTimer() {
+      let timeLeft = timePerQuestion;
+      const timeEl = document.getElementById("timeLeft");
+      const fill = document.getElementById("timerFill");
+
+      timeEl.textContent = timeLeft;
+      fill.style.width = "100%";
+
+      clearInterval(timer);
+      timer = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+
+        // simple shrinking bar
+        const pct = Math.max(0, (timeLeft / timePerQuestion) * 100);
+        fill.style.width = pct + "%";
+
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          showResult("⏳ Time's up!", "bad");
+          // disable options
+          Array.from(document.querySelectorAll(".options button")).forEach(b=>b.disabled=true);
+          // reveal next & auto advance
+          document.getElementById("nextBtn").style.display = "inline-block";
+          autoNextTimeout = setTimeout(nextQuestion, 2000);
+        }
+      }, 1000);
+    }
+
+
+    function checkAnswer(isCorrect, clickedBtn) {
+      clearInterval(timer);
+      const buttons = Array.from(document.querySelectorAll(".options button"));
+
+      // Disable buttons after selecting
+      buttons.forEach(btn => btn.disabled = true);
+
+      // Highlight correct + wrong answer
+      buttons.forEach(btn => {
+        if (btn.dataset.correct === "true") {
+          btn.classList.add("correct"); // ✅ Show the real answer
+        }
+      });
+
+      if (isCorrect) {
+        score++;
+        playCorrect();
+        showResult("✅ Correct!", "good");
+      } else {
+        clickedBtn.classList.add("wrong");
+        playWrong();
+        showResult("❌ Wrong", "bad");
+      }
+
+      // Show next button & auto move
+      document.getElementById("nextBtn").style.display = "inline-block";
+      autoNextTimeout = setTimeout(nextQuestion, 2000);
+    }
+
+
+    function showResult(text, kind){
+      const resultEl = document.getElementById("result");
+      resultEl.textContent = text;
+      resultEl.className = kind === "good" ? "good" : "bad";
+    }
+
+    function nextQuestion() {
+      clearInterval(timer);
+      if (autoNextTimeout) { clearTimeout(autoNextTimeout); autoNextTimeout = null; }
+      current++;
+      if (current < questions.length) loadQuestion();
+      else endGame();
+    }
+
+    function endGame() {
+      clearInterval(timer);
+
+      // Show final score with existing layout instead of replacing DOM
+      document.getElementById("question").textContent = "Game Over 🎉";
+      document.getElementById("options").innerHTML = "";
+      document.getElementById("result").textContent = `Your Score: ${score}/${questions.length}`;
+
+      // Show name + submit now
+      document.getElementById("playerName").style.display = "inline-block";
+      document.getElementById("submitBtn").style.display = "inline-block";
+
+      // Hide next button and timer
+      document.getElementById("timerRow").style.display = "none";
+      document.getElementById("nextBtn").style.display = "none";
+
+      // Keep Reset button visible
+      document.getElementById("resetBtn").style.display = "inline-block";
+    }
+
+    function resetGame() {
+      clearInterval(timer);
+      if (autoNextTimeout) clearTimeout(autoNextTimeout);
+
+      // Reset state
+      current = 0;
+      score = 0;
+
+      // Hide game and show loading screen again
+      document.getElementById("game").style.display = "none";
+      document.getElementById("loadingScreen").style.display = "block";
+
+      // CLEAR previous feedback 
+      document.getElementById("responseBox").style.display = "none";
+      document.getElementById("responseBox").innerHTML = "";
+      
+      // Reset UI
+      document.getElementById("result").textContent = "";
+      document.getElementById("options").innerHTML = "";
+
+      // Keep name but allow editing again
+      document.getElementById("playerName").style.display = "none";
+      document.getElementById("submitBtn").style.display = "none";
+
+      // Show random new trivia tip
+      document.getElementById("loadingTip").textContent =
+        triviaFacts[Math.floor(Math.random() * triviaFacts.length)];
+
+      // Fetch fresh questions
+      fetchQuestions();
+    }
+
+    async function submitScore() {
+      const player = document.getElementById("playerName").value || "A Man Has No Name";
+      const finalScore = `${score}/${questions.length}`;
+      const submitBtn = document.getElementById("submitBtn");
+      const responseBox = document.getElementById("responseBox");
+
+      try {
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Submitting...";
+
+        const res = await fetch("https://testmyn8n.duckdns.org/webhook/ai-trivia", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ player, score: finalScore })
+        });
+
+        const data = await res.json();
+
+        responseBox.style.display = "block";
+        responseBox.innerText =
+          `🎉 ${data.status}\n\n` +
+          `👤 Player: ${data.player}\n` +
+          `📊 Score: ${data.score}\n` +
+          `💬 AI says: ${data.feedback}\n\n` +
+          `⚡ Try again to beat your score!`;
+
+      } catch (err) {
+        responseBox.style.display = "block";
+        responseBox.innerText =
+          "⚠️ Could not submit score.\nPlease refresh and try again.";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = "Submit Score";
+      }
+    }
+  </script>
+</body>
+</html>

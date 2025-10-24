@@ -1,0 +1,352 @@
+{
+  "name": "AI Trivia Battle Feedback",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ai-trivia",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "f1006c69-3f9d-477d-92be-d27f892d240e",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "ai-trivia"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "sheetId": "1nyT4r3kf6CAm615ab1lc4ZF6wC4wsoL2eyko1XT5ris",
+        "range": "Sheet1!A:D",
+        "options": {
+          "usePathForKeyRow": true,
+          "valueInputMode": "USER_ENTERED"
+        }
+      },
+      "id": "9b15b6e0-6ec4-4de5-b2d7-4409a0067f71",
+      "name": "Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "95BRUqwgMS4YfzuO",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "0518a4ff-31eb-4c99-90f9-3014176c6a8b",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1424,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2c212c35-2afc-48fd-91ab-09c63f9933f2",
+              "name": "player",
+              "value": "={{$json.body.player}}",
+              "type": "string"
+            },
+            {
+              "id": "28dba716-2a4a-4111-82e6-a2c8921c057e",
+              "name": "score",
+              "value": "={{$json.body.score}}",
+              "type": "string"
+            },
+            {
+              "id": "d24946b8-ce2b-4f48-891b-083e8258fa86",
+              "name": "timestamp",
+              "value": "={{$now}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "08467176-a0a1-4394-9a90-6ac9f8314500",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a quiz feedback assistant.\n\nInput:\n- player: {{$json.player}}\n- score: {{$json.score}}\n- timestamp: {{$json.timestamp}}\n\nTask:\n1. Use the getHistory tool to look up this player's past scores using {{$json.player}} (ignore case sensitivity).\n2. Compare the new score to the most recent past score. If there is no history, treat this as their first attempt.\n3. Generate a short motivational feedback message that highlights improvement, decline, or consistency.\n4. Return ONLY a valid JSON object, with no markdown, no code blocks, no explanations, and no extra text.\n\nThe JSON output must have exactly these fields:\n{\n  \"player\": \"{{$json.player}}\",\n  \"score\": \"{{$json.score}}\",\n  \"timestamp\": \"{{$json.timestamp}}\",\n  \"feedback\": \"<motivational message here>\"\n}\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        384,
+        0
+      ],
+      "id": "e12a6484-7b5b-47bd-b848-676702d50180",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        288,
+        208
+      ],
+      "id": "a948c4f5-0b73-4254-8245-71d536b614c5",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "hAj8XxcKWDkFqf9A",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const raw = $json.output || '';\nconst cleaned = raw.replace(/```json|```/g, '').trim();\nreturn JSON.parse(cleaned);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        0
+      ],
+      "id": "8f510c22-5e74-488a-a6f7-0eb02b290c4a",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "68f4f0d0-c091-47b7-b8a3-b98886eac4df",
+              "name": "status",
+              "value": "✅ Score saved!",
+              "type": "string"
+            },
+            {
+              "id": "1e4ab3d1-00d9-42ea-9934-16d2b897b5bd",
+              "name": "player",
+              "value": "={{$json.player}}",
+              "type": "string"
+            },
+            {
+              "id": "1c198630-16b2-464f-a141-1e960d7472c1",
+              "name": "score",
+              "value": "={{$json.score}}",
+              "type": "string"
+            },
+            {
+              "id": "b1226317-e08e-479e-a73e-1fb8662dfe72",
+              "name": "feedback",
+              "value": "={{$json.feedback}}",
+              "type": "string"
+            },
+            {
+              "id": "c4bbe36b-5fea-4085-b46e-bebcd6f5984f",
+              "name": "timestamp",
+              "value": "={{$json.timestamp}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "b9833b23-a6e0-4c15-bd7a-5ed7442ea74d",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1nyT4r3kf6CAm615ab1lc4ZF6wC4wsoL2eyko1XT5ris",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        544,
+        208
+      ],
+      "id": "acad58aa-2cb8-4ac1-9dcf-fb0d518d0dd1",
+      "name": "getHistory",
+      "credentials": {
+        "googleApi": {
+          "id": "95BRUqwgMS4YfzuO",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return Array.isArray(items) ? items[0] : items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "adcedfbb-8f49-4df9-96c7-b085c8182d7a",
+      "name": "Code in JavaScript1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "getHistory": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7017624a-2249-4797-b5e9-cebad3419b31",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "38048384649457b7632555b244d3436d64ad57f9d61d5a3acb5dfe939c09a7a5"
+  },
+  "id": "oAxtRpvetKsOv1vb",
+  "tags": []
+}

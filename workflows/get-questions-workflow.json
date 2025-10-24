@@ -1,0 +1,452 @@
+{
+  "name": "AI Trivia Battle",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "e4d85744-1b53-48de-afd5-0d611a45a1a7",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "bf0ebea1-eba8-41c7-8953-9b197cdea477",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "e4d85744-1b53-48de-afd5-0d611a45a1a7",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "sheetId": "1nyT4r3kf6CAm615ab1lc4ZF6wC4wsoL2eyko1XT5ris",
+        "range": "Sheet1!A:D",
+        "options": {
+          "usePathForKeyRow": true,
+          "valueInputMode": "USER_ENTERED"
+        }
+      },
+      "id": "c187e23e-861c-4676-b8ff-a023bef67d8c",
+      "name": "Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "95BRUqwgMS4YfzuO",
+          "name": "Google Service Account account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "417238e3-f515-49cb-9393-af18bf66f8a5",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        0
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2c212c35-2afc-48fd-91ab-09c63f9933f2",
+              "name": "player",
+              "value": "={{$json.body.player}}",
+              "type": "string"
+            },
+            {
+              "id": "28dba716-2a4a-4111-82e6-a2c8921c057e",
+              "name": "score",
+              "value": "={{$json.body.score}}",
+              "type": "string"
+            },
+            {
+              "id": "d24946b8-ce2b-4f48-891b-083e8258fa86",
+              "name": "timestamp",
+              "value": "={{$now}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "039b77b6-e117-492c-b615-dc559b6f80b6",
+      "name": "Edit Fields1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a quiz feedback assistant.\n\nInput:\n- player: {{$json.player}}\n- score: {{$json.score}}\n- timestamp: {{$json.timestamp}}\n\nTask:\n1. Use the getHistory tool to look up this player's past scores using {{$json.player}} (ignore case sensitivity).\n2. Compare the new score to the most recent past score. If there is no history, treat this as their first attempt.\n3. Generate a short motivational feedback message that highlights improvement, decline, or consistency.\n4. Return ONLY a valid JSON object, with no markdown, no code blocks, no explanations, and no extra text.\n\nThe JSON output must have exactly these fields:\n{\n  \"player\": \"{{$json.player}}\",\n  \"score\": \"{{$json.score}}\",\n  \"timestamp\": \"{{$json.timestamp}}\",\n  \"feedback\": \"<motivational message here>\"\n}\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        384,
+        0
+      ],
+      "id": "d8148701-9c9a-4a7a-8cf4-9b5448cc55f8",
+      "name": "AI Agent",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        288,
+        208
+      ],
+      "id": "27bb42aa-bfaa-4c15-b7b1-ed8feff25c22",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "hAj8XxcKWDkFqf9A",
+          "name": "OpenAi account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const raw = $json.output || '';\nconst cleaned = raw.replace(/```json|```/g, '').trim();\nreturn JSON.parse(cleaned);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        0
+      ],
+      "id": "2fdc3b32-bb55-4299-9c36-6c730d9a7cfa",
+      "name": "Code in JavaScript",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "68f4f0d0-c091-47b7-b8a3-b98886eac4df",
+              "name": "status",
+              "value": "✅ Score saved!",
+              "type": "string"
+            },
+            {
+              "id": "1e4ab3d1-00d9-42ea-9934-16d2b897b5bd",
+              "name": "player",
+              "value": "={{$json.player}}",
+              "type": "string"
+            },
+            {
+              "id": "1c198630-16b2-464f-a141-1e960d7472c1",
+              "name": "score",
+              "value": "={{$json.score}}",
+              "type": "string"
+            },
+            {
+              "id": "c4bbe36b-5fea-4085-b46e-bebcd6f5984f",
+              "name": "timestamp",
+              "value": "={{$json.timestamp}}",
+              "type": "string"
+            },
+            {
+              "id": "b1226317-e08e-479e-a73e-1fb8662dfe72",
+              "name": "feedback",
+              "value": "={{$json.feedback}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "2ab278cc-d783-4928-b7b7-d2e8f96f860d",
+      "name": "Edit Fields",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1nyT4r3kf6CAm615ab1lc4ZF6wC4wsoL2eyko1XT5ris",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        544,
+        208
+      ],
+      "id": "9dca31aa-d5df-4174-92d3-351972a9e790",
+      "name": "getHistory",
+      "credentials": {
+        "googleApi": {
+          "id": "95BRUqwgMS4YfzuO",
+          "name": "Google Service Account account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "path": "get-questions",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        352,
+        -320
+      ],
+      "id": "a0404a11-e5cf-4234-a0c4-4221641cb4dc",
+      "name": "Webhook1",
+      "webhookId": "f2f739be-eda2-46cd-9621-bf47a153b61a"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {
+          "maxTokens": 800,
+          "temperature": 0.7
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        -176
+      ],
+      "id": "01cb1354-8902-4ea7-8803-8e4a559704f4",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "hAj8XxcKWDkFqf9A",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "Generate now.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a professional trivia generator.    Your role is to generate fresh, engaging trivia questions. IMPORTANT: You must AVOID repeating questions from common trivia or previous generations. Use unique knowledge each time.  Generate exactly 10 UNIQUE and NON-REPEATING multiple-choice trivia questions in this JSON format: [   {     \"question\": \"string\",     \"choices\": [\"A\", \"B\", \"C\", \"D\"],     \"answer\": 0   } ]  Rules:  - Topics must be global: science, geography, history, world culture, technology, literature, logic, Animals & Nature, Mythology, Movies & TV (Global), Brain Teasers, Music (Global), Sports (Global).  - No Philippines-only questions.  - Absolutely NO duplicate or similar questions across different games. - Questions must be TRULY fresh and not generic. - Vary the question style: facts, logic, “which of these is true?”, “what comes next?”, \"which does NOT belong?\" - Each question must have exactly 4 answer choices.  - `answer` must be the index of the correct choice (0-3).  - Difficulty: balanced medium and hard.  - Tone: fun, engaging, game-show style but factual.  - No markdown, no backticks, no explanation text.  - Output ONLY valid JSON. Do NOT wrap in quotes. Do NOT add a `text` field."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        544,
+        -320
+      ],
+      "id": "6e804c34-1962-4613-8a58-8834bd67ee18",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.parse($json.text) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        -320
+      ],
+      "id": "a3515559-5f6e-47f7-9d0f-62e86e20958c",
+      "name": "Respond to Webhook1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "getHistory": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9e31a66f-4694-471c-90ad-d158518a14ab",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "38048384649457b7632555b244d3436d64ad57f9d61d5a3acb5dfe939c09a7a5"
+  },
+  "id": "b5YiCQg6h53SE6CV",
+  "tags": []
+}
